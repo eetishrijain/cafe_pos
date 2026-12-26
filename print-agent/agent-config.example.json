@@ -1,0 +1,7 @@
+{
+  "server": "https://pos.yourdomain.com",
+  "password": "the-same-POS_PASSWORD",
+  "printer": { "type": "system", "name": "POS-80" },
+  "paper": "80",
+  "agentId": "cafe-laptop"
+}
