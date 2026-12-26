@@ -1,1 +1,1028 @@
 <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café POS – Billing & KOT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style id="pageStyle">@page{size:80mm auto;margin:0}</style>
+<style>
+:root{--ink:#16212B;--ink2:#51606E;--bg:#E8ECEF;--panel:#fff;--line:#D3DAE0;--teal:#0E6B6B;--teal-d:#0A5252;--teal-l:#DCEEEC;--brass:#F0B000;--brass-d:#5C4200;--brick:#B3321F;--brick-l:#F8E3DF;--green:#1E7B3E;--green-l:#DFF1E5;--amber-l:#FBEFC8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;color-scheme:light}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 16px;font-weight:600}
+button:hover{background:#F3F6F8}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #7FC8C8;outline-offset:1px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid #B9C3CC;border-radius:8px;padding:8px 12px;background:#fff}
+textarea{resize:vertical;min-height:64px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 12px}
+label>input,label>select,label>textarea,label>.imgrow{margin-top:6px;font-weight:400}
+.btn-primary{background:var(--teal);border-color:var(--teal);color:#fff}.btn-primary:hover{background:var(--teal-d)}
+.btn-kot{background:var(--brass);border-color:#C99400;color:var(--brass-d)}.btn-kot:hover{background:#FFC21A}
+.btn-bill{background:var(--ink);border-color:var(--ink);color:#fff}.btn-bill:hover{background:#26364A}
+.btn-danger{background:#fff;border-color:var(--brick);color:var(--brick)}.btn-danger:hover{background:var(--brick-l)}
+.sp{flex:1}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+/* top bar */
+.top{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--ink);color:#fff;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.brand strong{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.brand span{font-size:13px;color:#B7C3CE}
+.tokenbox{display:flex;align-items:center;gap:12px;background:#0F1923;border:1px solid #33475A;border-radius:10px;padding:4px 14px}
+.tokenbox .lbl{font-size:12px;color:#B7C3CE;line-height:1.2}
+.tokenbox .num{font-family:'IBM Plex Mono','Courier New',monospace;font-weight:700;font-size:34px;color:var(--brass);line-height:1;letter-spacing:1px}
+.nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.nav button{background:transparent;border-color:#33475A;color:#fff}
+.nav button:hover{background:#26364A}
+.nav button.on{background:#fff;color:var(--ink);border-color:#fff}
+.banner-warn{background:var(--brick);color:#fff;padding:8px 16px;font-size:14px}
+main{flex:1;min-height:0;position:relative}
+main>section{height:100%}
+/* POS */
+.pos{display:grid;grid-template-columns:minmax(0,1fr) 400px}
+.menu-pane{overflow:auto;padding:16px}
+.searchbar{margin-bottom:10px}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{min-height:40px;border-radius:20px;background:#fff}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:0;min-height:160px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card:hover{border-color:var(--teal)}
+.card:active{background:var(--teal-l)}
+.thumb{height:76px;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff;background-size:cover;background-position:center}
+.card .meta{padding:8px 10px 10px;flex:1;padding-right:56px}
+.card .nm{font-weight:600;line-height:1.2;font-size:15px}
+.card .pr{color:var(--ink2);font-variant-numeric:tabular-nums;margin-top:4px;font-size:15px}
+.card .add{position:absolute;right:8px;bottom:8px;width:42px;height:42px;border-radius:50%;background:var(--teal);color:#fff;font-size:26px;line-height:1;display:grid;place-items:center;font-weight:500}
+.card .inq{position:absolute;top:6px;right:6px;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--brass);color:var(--brass-d);font-weight:700;display:grid;place-items:center;font-size:14px}
+.empty{color:var(--ink2);padding:24px 4px}
+/* cart */
+.cart{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.cart-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.cart-head h2{margin:0;font-size:18px;flex:1}
+.cart-back{display:none}
+.lines{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:90px}
+.line{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid #EDF1F4}
+.ln-name{font-weight:600;line-height:1.2}
+.ln-sub{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.stepper{display:flex;align-items:center;gap:2px}
+.stepper button{width:40px;min-height:40px;padding:0;font-size:20px}
+.stepper span{min-width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.ln-total{font-weight:700;min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.x{width:36px;min-height:36px;padding:0;border-color:transparent;background:transparent;color:var(--ink2);font-size:20px}
+.cart-empty{padding:28px 16px;color:var(--ink2)}
+.cart-foot{border-top:1px solid var(--line);padding:12px 16px;background:#FAFBFC}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:10px}
+.seg button{border-radius:0;background:#fff}
+.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.cart-foot input,.cart-foot textarea{margin-bottom:8px}
+.cart-foot textarea{min-height:52px}
+.tots{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;padding:2px 0}
+.tots.grand{font-size:22px;font-weight:700;padding:6px 0 10px}
+.cart-actions{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.cart-actions .confirm{min-height:56px;font-size:18px}
+.fab{display:none}
+/* pages */
+.page{overflow:auto;padding:16px}
+.wrap{max-width:1100px;margin:0 auto}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+h1{font-size:22px;margin:0 0 12px}
+h2{font-size:18px}
+h3{font-size:15px;margin:0 0 8px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.toolbar label{margin:0;flex:1;min-width:150px}
+.sum{color:var(--ink2);font-size:14px;margin:0 0 10px}
+.tablewrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #EDF1F4;white-space:nowrap;font-size:15px}
+th{font-size:13px;color:var(--ink2);font-weight:600;background:#F6F8FA}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.mono{font-family:'IBM Plex Mono','Courier New',monospace}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:13px;font-weight:600;background:#EDF1F4}
+.badge.paid{background:var(--green-l);color:var(--green)}
+.badge.unpaid{background:var(--amber-l);color:var(--brass-d)}
+.badge.cancelled{background:var(--brick-l);color:var(--brick)}
+.badge.tok{background:var(--ink);color:var(--brass);font-family:'IBM Plex Mono','Courier New',monospace}
+.rowacts{display:flex;gap:6px}
+.rowacts button{min-height:36px;padding:0 12px;font-size:14px}
+.mrow{display:grid;grid-template-columns:56px 1fr auto auto;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid #EDF1F4;background:#fff}
+.mrow:last-child{border-bottom:0}
+.mrow .thumb{height:48px;width:56px;border-radius:8px;font-size:20px}
+.mrow .nm{font-weight:600}
+.mrow .ct{font-size:13px;color:var(--ink2)}
+.mlist{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.checkrow{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.checkrow input{width:22px;height:22px;min-height:0;margin:0}
+.hint{font-size:13px;color:var(--ink2);margin:4px 0 12px;font-weight:400}
+.err{color:var(--brick);min-height:20px;margin:0 0 8px;font-size:14px}
+/* dialogs */
+dialog{border:0;border-radius:14px;padding:0;width:min(960px,96vw);max-height:94dvh;color:var(--ink);background:#fff}
+dialog.sm{width:min(460px,94vw)}
+dialog::backdrop{background:rgba(22,33,43,.6)}
+.dlg-pad{padding:18px}
+.dlg-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dlg-head h2{margin:0 0 2px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dlg-head p{margin:0;color:var(--ink2);font-size:14px}
+.dlg-body{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:18px;padding:18px;overflow:auto;max-height:calc(94dvh - 90px)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px}
+.tabs button{border-radius:0}.tabs button:first-child{border-radius:8px 0 0 8px}.tabs button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.paperwrap{background:#DDE3E8;border-radius:10px;padding:14px;display:flex;justify-content:center;overflow:auto}
+.paper{background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);padding:0 12px}
+.paper.w80{width:302px}.paper.w58{width:220px}
+.side section{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.side .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.side .btnrow button{flex:1;min-height:52px}
+.okbanner{background:var(--green-l);color:var(--green);padding:10px 18px;font-weight:600}
+.audit{list-style:none;padding:0;margin:0;font-size:13px;color:var(--ink2)}
+.audit li{padding:3px 0}
+.actions{display:flex;gap:8px;align-items:center;margin-top:8px}
+.imgrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.imgrow img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#EDF1F4}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;z-index:99;max-width:92vw}
+#toast.show{opacity:1}#toast.bad{background:var(--brick)}
+/* tickets (screen preview + print) */
+.ticket{font-family:'IBM Plex Mono','Courier New',monospace;color:#000;background:#fff;font-size:12px;line-height:1.35;padding:10px 0;break-inside:avoid;page-break-inside:avoid}
+.w58 .ticket{font-size:11px}
+.ticket .c{text-align:center}.ticket .b{font-weight:700}
+.ticket .big{font-size:15px}
+.ticket hr{border:0;border-top:1px dashed #000;margin:7px 0}
+.ticket .row{display:flex;justify-content:space-between;gap:8px}
+.ticket .row>span:last-child{text-align:right}
+.ticket .stamp{border:2px solid #000;padding:2px 0;margin:4px 0}
+.ticket .tok{font-size:54px;font-weight:700;text-align:center;line-height:1.05;margin:4px 0 0}
+.w58 .ticket .tok{font-size:44px}
+.ticket .kitem{display:flex;gap:8px;font-size:18px;font-weight:700;line-height:1.25;margin:3px 0}
+.w58 .ticket .kitem{font-size:16px}
+.ticket .kq{white-space:nowrap}
+.ticket .otype{font-size:16px}
+.ticket .notes{white-space:pre-wrap;font-size:14px;font-weight:700;border:1px solid #000;padding:4px 6px;margin-top:3px}
+#printArea{display:none}
+/* responsive */
+
+.prn{font-size:12px;color:#B7C3CE}.prn.ok{color:#7FE0A8}.prn.bad{color:#FFB4A8}
+.seg4{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:10px}
+.seg4 button{border-radius:0;padding:0 4px;min-height:42px;background:#fff}
+.seg4 button:first-child{border-radius:8px 0 0 8px}.seg4 button:last-child{border-radius:0 8px 8px 0}.seg4 button+button{border-left:0}
+.seg4 button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.cart-actions .confirm{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px 10px}
+.cart-actions .confirm small{font-size:15px;font-weight:500;opacity:.9}
+.card.off{opacity:.5;cursor:not-allowed}.card.off:hover{border-color:var(--line)}
+.mrow.off .nm{color:var(--ink2)}
+.mrow{grid-template-columns:56px 1fr auto auto auto}
+.pstat{margin-top:8px}
+.pj{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.pj.done b{color:var(--green)}.pj.failed b,.pj.expired b{color:var(--brick)}
+.agentbox{background:#F6F8FA;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;font-size:14px}
+.okt{color:var(--green)}.badt{color:var(--brick)}
+.rcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.rcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.rl{font-size:13px;color:var(--ink2)}.rv{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}.rs{font-size:12px;color:var(--ink2)}
+@media (max-width:900px){
+  .top{gap:8px;padding:8px 12px}
+  .brand strong{max-width:150px}
+  .tokenbox .num{font-size:28px}
+  .nav{width:100%;margin-left:0}.nav button{flex:1;padding:0 8px}
+  .pos{grid-template-columns:1fr}
+  .menu-pane{padding:12px 12px 84px}
+  .cart{display:none}
+  body.cart-open .cart{display:flex;position:fixed;inset:0;z-index:30;border:0}
+  .cart-back{display:inline-block}
+  .fab{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:20;min-height:56px;align-items:center;justify-content:space-between;background:var(--teal);border-color:var(--teal);color:#fff;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  body.cart-open .fab{display:none}
+  .dlg-body{grid-template-columns:1fr}
+  .formgrid{grid-template-columns:1fr}
+  .hide-sm{display:none}
+  .page{padding:12px}
+}
+@media print{
+  html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  .slip{break-after:page;page-break-after:always}.slip:last-child{break-after:auto;page-break-after:auto}
+  #printArea.w80{width:80mm}#printArea.w58{width:58mm}
+  #printArea.w80 .ticket{width:72mm;margin:0 auto}
+  #printArea.w58 .ticket{width:50mm;margin:0 auto}
+  .ticket{padding:2mm 0}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="storeWarn" class="banner-warn" hidden>Can't reach the POS server. Orders can't be confirmed until the connection is back. Your current order is kept on this screen.</div>
+  <header class="top">
+    <div class="brand"><strong id="brandName">Café</strong><span id="bdate"></span><span id="prnState" class="prn"></span></div>
+    <div class="tokenbox" title="The next confirmed order receives this token">
+      <div class="lbl">Next token<br><span id="lastTok"></span></div>
+      <div class="num" id="nextTok">001</div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-go="pos">New order</button>
+      <button data-go="orders">Order history</button>
+      <button data-go="reports">Reports</button>
+      <button data-go="menu">Menu</button>
+      <button data-go="settings">Settings</button>
+    </nav>
+  </header>
+  <main>
+    <section id="v-pos" class="pos">
+      <div class="menu-pane">
+        <div class="searchbar"><input id="q" type="search" placeholder="Search menu items" autocomplete="off" aria-label="Search menu items"></div>
+        <div class="cats" id="cats"></div>
+        <div class="grid" id="grid"></div>
+      </div>
+      <aside class="cart" id="cart">
+        <div class="cart-head">
+          <button class="cart-back" id="cartBack">Back</button>
+          <h2>Current order</h2>
+          <button id="cartClear">Clear</button>
+        </div>
+        <ul class="lines" id="lines"></ul>
+        <div class="cart-foot">
+          <div class="seg" id="otype"><button data-type="Dine-in">Dine-in</button><button data-type="Takeaway">Takeaway</button></div>
+          <div class="seg4" id="paySeg"><button data-pay="">Pay later</button><button data-pay="Cash">Cash</button><button data-pay="Card">Card</button><button data-pay="UPI">UPI</button></div>
+          <input id="cCustomer" placeholder="Customer name (optional)" maxlength="60" autocomplete="off">
+          <textarea id="cNotes" placeholder="Notes for the kitchen (optional)" maxlength="200"></textarea>
+          <div class="tots"><span>Subtotal</span><span id="tSub"></span></div>
+          <div class="tots" id="tTaxRow" hidden><span id="tTaxLbl"></span><span id="tTax"></span></div>
+          <div class="tots grand"><span>Grand total</span><span id="tTot"></span></div>
+          <div class="cart-actions">
+            <button id="cartClear2" class="btn-danger">Clear</button>
+            <button id="confirmBtn" class="btn-primary confirm">Confirm order</button>
+          </div>
+        </div>
+      </aside>
+      <button class="fab" id="fab"><span id="fabText">Order</span><span id="fabTotal"></span></button>
+    </section>
+
+    <section id="v-orders" class="page" hidden>
+      <div class="wrap">
+        <h1>Order history</h1>
+        <div class="toolbar">
+          <label>Bill or token number<input id="oSearch" type="search" placeholder="e.g. BILL-0012 or 7" autocomplete="off"></label>
+          <label>Business date<input id="oDate" type="date"></label>
+          <label>Status<select id="oStatus"><option value="all">All orders</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="cancelled">Cancelled</option></select></label>
+          <button id="oClear">Clear filters</button>
+          <button id="oCsv">Export CSV</button>
+        </div>
+        <p class="sum" id="oSum"></p>
+        <div class="tablewrap"><table id="oTable"></table></div>
+      </div>
+    </section>
+
+    <section id="v-reports" class="page" hidden>
+      <div class="wrap">
+        <div class="toolbar"><h1 style="margin:0;flex:1">Daily sales report</h1><label style="flex:0 0 190px;margin:0">Business date<input id="rDate" type="date"></label><button id="rCsv">Download CSV</button></div>
+        <div id="rBody"></div>
+      </div>
+    </section>
+
+    <section id="v-menu" class="page" hidden>
+      <div class="wrap">
+        <div class="toolbar"><h1 style="margin:0;flex:1">Menu items</h1><button id="addItem" class="btn-primary">Add item</button></div>
+        <p class="sum">Changing a price or name affects new orders only. Past bills keep the price and name they were issued with.</p>
+        <div class="mlist" id="mList"></div>
+      </div>
+    </section>
+
+    <section id="v-settings" class="page" hidden>
+      <div class="wrap" style="max-width:760px">
+        <h1>Settings</h1>
+        <div class="panel">
+          <div class="formgrid">
+            <label>Restaurant name<input id="sName" maxlength="40"></label>
+            <label>Currency symbol<input id="sCur" maxlength="4"></label>
+          </div>
+          <label>Address or phone line on the bill (optional)<input id="sAddr" maxlength="80"></label>
+          <label>Bill footer message<input id="sFooter" maxlength="80"></label>
+          <div class="formgrid">
+            <label>Time zone<input id="sTz" placeholder="Asia/Kolkata"></label>
+            <label>Thermal paper width<select id="sPaper"><option value="80">80 mm</option><option value="58">58 mm</option></select></label>
+            <label>Business day starts at<select id="sDay"></select></label>
+          </div>
+          <p class="hint">In the browser print dialog choose your thermal printer, set margins to None and turn off headers and footers. A café that closes after midnight can start the business day at 4:00 am so late orders stay on the same day.</p>
+          <div class="checkrow"><input type="checkbox" id="sReset"><label for="sReset" style="margin:0">Restart token numbers at 001 every business day</label></div>
+          <div class="checkrow"><input type="checkbox" id="sAutoPrint"><label for="sAutoPrint" style="margin:0">Print both tokens automatically when an order is confirmed</label></div>
+          <h3 style="margin-top:18px">Printing</h3>
+          <label>How tokens are printed<select id="sMode"><option value="browser">Browser print dialog (works anywhere, asks every time)</option><option value="agent">Print agent (automatic, no dialog)</option></select></label>
+          <div class="agentbox" id="agentBox"></div>
+          <div class="actions" style="flex-wrap:wrap;margin-bottom:6px"><button id="tpAgent">Send test slip to printer agent</button><button id="tpBrowser">Test in browser</button><span id="tpStat" class="hint" style="margin:0"></span></div>
+          <h3 style="margin-top:18px">Tax</h3>
+          <div class="formgrid">
+            <label>Tax name<input id="sTaxName" maxlength="12" placeholder="GST"></label>
+            <label>Rate (%), 0 for no tax<input id="sTaxPct" type="number" min="0" max="50" step="0.01" inputmode="decimal"></label>
+            <label>Menu prices<select id="sTaxInc"><option value="inc">Include tax</option><option value="exc">Exclude tax (add on top)</option></select></label>
+            <label>Tax registration number (GSTIN, optional)<input id="sTaxId" maxlength="20"></label>
+          </div>
+          <p class="hint">Each order stores the tax rate, tax amount and whether tax was included, so old bills never change when you edit these settings. Ask your accountant which rate and invoice format your business needs.</p>
+          <div class="actions"><button id="sSave" class="btn-primary">Save settings</button></div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <h3>Data and backup</h3>
+          <p class="hint" id="sStats"></p>
+          <div class="actions" style="flex-wrap:wrap">
+            <button id="bkExport">Download backup</button>
+            <button id="bkImportBtn">Restore from backup</button>
+            <input type="file" id="bkImport" accept="application/json,.json" hidden>
+          </div>
+          <p class="hint">Orders are stored on the POS server and shared by every device. Download a backup regularly.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="orderDlg"></dialog>
+
+<dialog id="itemDlg" class="sm"><div class="dlg-pad">
+  <h2 id="itemTitle" style="margin-top:0"></h2>
+  <label>Item name<input id="fName" maxlength="40" autocomplete="off"></label>
+  <label>Price<input id="fPrice" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Category<input id="fCat" list="catList" maxlength="24" autocomplete="off"></label><datalist id="catList"></datalist>
+  <div class="checkrow"><input type="checkbox" id="fAvail"><label for="fAvail" style="margin:0">Available for ordering</label></div>
+  <label>Image (optional)<div class="imgrow"><img id="fImg" alt="" hidden><input id="fFile" type="file" accept="image/*" style="flex:1;min-width:140px"><button id="fImgRm" type="button" hidden>Remove image</button></div></label>
+  <p class="err" id="fErr"></p>
+  <div class="actions"><button id="fDelete" class="btn-danger">Delete item</button><span class="sp"></span><button id="fCancel">Cancel</button><button id="fSave" class="btn-primary">Save item</button></div>
+</div></dialog>
+
+<dialog id="askDlg" class="sm"><div class="dlg-pad">
+  <h2 id="askTitle" style="margin-top:0"></h2>
+  <p id="askMsg" style="color:var(--ink2)"></p>
+  <label id="askLbl" hidden><span id="askLblText"></span><input id="askInput" maxlength="120" autocomplete="off"></label>
+  <div class="actions"><span class="sp"></span><button id="askNo"></button><button id="askYes"></button></div>
+</div></dialog>
+
+<div id="printArea" class="w80" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n, w) => String(n).padStart(w, '0');
+const toCents = v => Math.round(Number(v) * 100);
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const hueOf = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+
+/* ---------- server API ---------- */
+let DB = { rev: -1, menu: [], orders: [], settings: {}, counters: {} };
+let online = true;
+async function api(method, path, body) {
+  const r = await fetch('/api' + path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+  let data = null; try { data = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error((data && data.error) || ('Server error ' + r.status)); err.status = r.status; err.data = data; throw err; }
+  return data;
+}
+function setOnline(v) { online = v; const w = $('#storeWarn'); if (w) w.hidden = v; }
+async function sync() {
+  try { DB = await api('GET', '/state'); setOnline(true); return true; } catch (e) { setOnline(false); return false; }
+}
+async function poll() {
+  if (document.hidden) return;
+  try {
+    const st = await api('GET', '/state?rev=' + DB.rev);
+    const wasOffline = !online; setOnline(true);
+    if (st.unchanged) { DB.agent = st.agent; renderPrinterState(); if (wasOffline) renderCart(); }
+    else { DB = st; reload(); renderAll(); }
+  } catch (e) { if (online) { setOnline(false); renderCart(); } }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const cartStore = {
+  get() { try { return JSON.parse(sessionStorage.getItem('pos.cart.v1')); } catch (e) { return null; } },
+  set(v) { try { sessionStorage.setItem('pos.cart.v1', JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ---------- defaults ---------- */
+const DEFAULT_SETTINGS = { name: 'My Café', address: '', footer: 'Thank you! Visit again.', currency: '₹', paper: '80', dayStart: 0, resetTokens: true, autoKot: false, timezone: 'Asia/Kolkata', taxName: 'GST', taxPercent: 0, taxInclusive: true, taxId: '', printMode: 'browser', autoPrint: true };
+const SAMPLE = [
+  ['Cappuccino', 120, 'Beverages'], ['Café Latte', 130, 'Beverages'], ['Masala Chai', 50, 'Beverages'], ['Cold Coffee', 140, 'Beverages'],
+  ['Veg Sandwich', 110, 'Snacks'], ['Grilled Cheese Sandwich', 130, 'Snacks'], ['French Fries', 90, 'Snacks'], ['Veg Puff', 45, 'Snacks'],
+  ['Chocolate Brownie', 99, 'Desserts'], ['Blueberry Muffin', 85, 'Desserts']
+];
+
+/* ---------- state ---------- */
+let settings, menu, orders, counters;
+let cart;
+let view = 'pos', activeCat = 'All', submitting = false;
+let viewing = null; // {id, tab, fresh}
+let editingId = null, editImage = null;
+const oFilter = { q: '', date: '', status: 'all' };
+
+function reload() {
+  settings = { ...DEFAULT_SETTINGS, ...(DB.settings || {}) };
+  menu = DB.menu || []; orders = DB.orders || [];
+  counters = { bill: 0, tokenDate: '', token: 0, ...(DB.counters || {}) };
+  if (cart) for (const id of Object.keys(cart.items)) if (!menu.find(m => m.id === id)) delete cart.items[id];
+}
+function loadCart() {
+  const c = cartStore.get();
+  cart = (c && c.draftId && c.items) ? c : { draftId: uid(), items: {}, type: 'Dine-in', customer: '', notes: '', pay: '' };
+}
+const saveCart = () => cartStore.set(cart);
+function resetCart() { cart = { draftId: uid(), items: {}, type: cart.type || 'Dine-in', customer: '', notes: '', pay: '' }; saveCart(); }
+
+/* ---------- formatting ---------- */
+const money = (n, cur) => (cur ?? settings.currency) + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtDT = iso => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: (settings && settings.timezone) || undefined });
+const fmtLongDate = ymd => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+function businessDate(d, startHour) {
+  const x = new Date(d.getTime() - (Number(startHour) || 0) * 3600000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: (settings && settings.timezone) || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(x);
+}
+function toast(msg, kind) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'show ' + (kind || '');
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, 2800);
+}
+function ask(o) {
+  return new Promise(res => {
+    const d = $('#askDlg');
+    $('#askTitle').textContent = o.title; $('#askMsg').textContent = o.message || '';
+    $('#askLbl').hidden = !o.prompt;
+    if (o.prompt) { $('#askLblText').textContent = o.prompt; $('#askInput').value = ''; }
+    const yes = $('#askYes'); yes.textContent = o.ok || 'Confirm'; yes.className = o.danger ? 'btn-danger' : 'btn-primary';
+    $('#askNo').textContent = o.cancel || 'Cancel';
+    const done = ok => { const v = $('#askInput').value.trim(); d.close(); res({ ok, value: v }); };
+    yes.onclick = () => done(true); $('#askNo').onclick = () => done(false);
+    d.oncancel = () => res({ ok: false, value: '' });
+    d.showModal();
+  });
+}
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/* ---------- numbering ---------- */
+function computeNext(c, list, s, bdate) {
+  let tok = c.token || 0;
+  if (s.resetTokens) {
+    if (c.tokenDate !== bdate) tok = 0;
+    tok = Math.max(tok, list.reduce((a, o) => o.businessDate === bdate ? Math.max(a, o.tokenSeq || 0) : a, 0));
+  } else {
+    tok = Math.max(tok, list.reduce((a, o) => Math.max(a, o.tokenSeq || 0), 0));
+  }
+  const bill = Math.max(c.bill || 0, list.reduce((a, o) => Math.max(a, o.billSeq || 0), 0));
+  return { token: tok + 1, bill: bill + 1 };
+}
+
+/* ---------- orders (all numbering happens on the server) ---------- */
+async function createOrder(draft) {
+  try {
+    return await api('POST', '/orders', { draftId: draft.draftId, type: draft.type, customer: draft.customer, notes: draft.notes,
+      items: Object.entries(draft.items).map(([menuId, qty]) => ({ menuId, qty })), payment: draft.pay || '' });
+  } catch (e) {
+    if (e.status === 400 && e.data && e.data.errors) return { errors: e.data.errors };
+    throw e;
+  }
+}
+let histOrders = [];
+const getOrder = id => orders.find(o => o.id === id) || histOrders.find(o => o.id === id);
+
+/* ---------- token templates (preview + browser fallback; the print agent renders its own ESC/POS copy) ---------- */
+const payLabel = o => o.status === 'cancelled' ? 'Cancelled' : (o.payment.status === 'Paid' ? 'PAID - ' + (o.payment.method || '') : 'PAYMENT PENDING');
+function calcTotals(subC, s) {
+  const pct = Number(s.taxPercent) || 0; let tax = 0, total = subC;
+  if (pct > 0) { if (s.taxInclusive) tax = Math.round(subC - subC / (1 + pct / 100)); else { tax = Math.round(subC * pct / 100); total = subC + tax; } }
+  return { tax, total };
+}
+function customerHTML(o, reprint) {
+  const r = o.restaurant, cur = r.currency, t = o.tax;
+  return `<div class="ticket bill">
+    <div class="c b big">${esc(r.name)}</div>
+    ${r.address ? `<div class="c">${esc(r.address)}</div>` : ''}
+    ${t && t.taxId ? `<div class="c">${esc(t.name)}: ${esc(t.taxId)}</div>` : ''}
+    ${o.status === 'cancelled' ? '<div class="c b stamp">CANCELLED</div>' : ''}
+    ${reprint ? '<div class="c b">** DUPLICATE COPY **</div>' : ''}
+    <div class="c" style="margin-top:6px">YOUR TOKEN</div><div class="tok">${esc(o.token)}</div>
+    <hr>
+    <div>${esc(fmtDT(o.createdAt))}</div>
+    <div class="row"><span>Order ${esc(o.billNo)}</span><span>${esc(o.orderType)}</span></div>
+    ${o.customer ? `<div>Name: ${esc(o.customer)}</div>` : ''}
+    <hr>
+    ${o.items.map(i => `<div class="row"><span>${i.qty} x ${esc(i.name)}</span><span>${esc(money(i.lineTotal, cur))}</span></div>`).join('')}
+    <hr>
+    ${t && t.percent > 0 ? (t.inclusive ? `<div class="row"><span>Includes ${esc(t.name)} ${t.percent}%</span><span>${esc(money(t.amount, cur))}</span></div>`
+      : `<div class="row"><span>Subtotal</span><span>${esc(money(o.subtotal, cur))}</span></div><div class="row"><span>${esc(t.name)} ${t.percent}%</span><span>${esc(money(t.amount, cur))}</span></div>`) : ''}
+    <div class="row b big"><span>TOTAL</span><span>${esc(money(o.total, cur))}</span></div>
+    <div class="b">${esc(payLabel(o))}</div>
+    <hr>
+    <div class="c">${esc(r.footer)}</div>
+  </div>`;
+}
+function kotHTML(o, reprint) {
+  const qtyTotal = o.items.reduce((a, i) => a + i.qty, 0);
+  return `<div class="ticket kot">
+    <div class="c b">KITCHEN TOKEN</div>
+    <div class="c">${esc(o.restaurant.name)}</div>
+    ${o.status === 'cancelled' ? '<div class="c b stamp">CANCELLED - DO NOT PREPARE</div>' : ''}
+    ${reprint ? '<div class="c b">** REPRINT **</div>' : ''}
+    <div class="tok">${esc(o.token)}</div>
+    <div class="c">TOKEN</div>
+    <hr>
+    <div>${esc(fmtDT(o.createdAt))}</div>
+    <div class="row b otype"><span>Order type</span><span>${esc(o.orderType.toUpperCase())}</span></div>
+    <hr>
+    ${o.items.map(i => `<div class="kitem"><span class="kq">${i.qty} x</span><span>${esc(i.name)}</span></div>`).join('')}
+    ${o.notes ? `<hr><div class="b">NOTES</div><div class="notes">${esc(o.notes)}</div>` : ''}
+    <hr>
+    <div class="c">Items: ${qtyTotal} · Order ${esc(o.billNo)}</div>
+  </div>`;
+}
+
+/* ---------- printing ---------- */
+function applyPageStyle() { $('#pageStyle').textContent = `@page{size:${settings.paper}mm auto;margin:0}`; }
+// Browser printing (fallback): kitchen slip then customer slip, one print job, page break between.
+function printBrowser(o, which) {
+  const pc = o.prints || { kot: 0, bill: 0 }, parts = [];
+  if (which !== 'customer') parts.push(`<div class="slip">${kotHTML(o, pc.kot > 0)}</div>`);
+  if (which !== 'kot') parts.push(`<div class="slip">${customerHTML(o, pc.bill > 0)}</div>`);
+  const pa = $('#printArea'); pa.className = 'w' + settings.paper; pa.innerHTML = parts.join('');
+  window.print();
+}
+window.addEventListener('afterprint', () => { $('#printArea').innerHTML = ''; });
+// which: 'both' | 'kot' | 'customer'. With the print agent the server queues the jobs; otherwise the browser prints.
+async function printTokens(id, which, opts = {}) {
+  const o = getOrder(id); if (!o) { toast('Order not found.', 'bad'); return; }
+  if (settings.printMode === 'agent' && !opts.browser) {
+    try {
+      const r = await api('POST', '/orders/' + id + '/reprint', { kinds: which === 'both' ? ['kot', 'customer'] : [which] });
+      DB.agent = r.agent; trackBatch(id, r.batch);
+      await sync(); reload(); if (view === 'orders') loadHistory();
+    } catch (e) { toast(e.status ? e.message : "Can't reach the server.", 'bad'); }
+  } else {
+    printBrowser(o, which);
+    api('POST', '/orders/' + id + '/print', { kind: which === 'both' ? 'both' : which === 'kot' ? 'kot' : 'bill' })
+      .then(sync).then(() => { reload(); if (viewing && viewing.id === id) renderOrderDialog(); if (view === 'orders') loadHistory(); }).catch(() => {});
+  }
+}
+let printTrack = null;
+function trackBatch(id, batch) {
+  if (printTrack && printTrack.timer) clearInterval(printTrack.timer);
+  const t = printTrack = { id, batch, jobs: [], agent: DB.agent, tries: 0, timer: null };
+  const tick = async () => {
+    try { const r = await api('GET', '/print/status?batch=' + encodeURIComponent(batch)); t.jobs = r.jobs; t.agent = r.agent; DB.agent = r.agent; } catch (e) {}
+    updatePrintStatus(); renderPrinterState(); t.tries++;
+    if ((t.jobs.length && t.jobs.every(j => ['done', 'failed', 'expired'].includes(j.status))) || t.tries > 200) { clearInterval(t.timer); t.timer = null; }
+  };
+  t.timer = setInterval(tick, 1500); tick();
+}
+function printStatusHTML(o) {
+  const t = printTrack; if (!t || t.id !== o.id) return '';
+  const names = { kot: 'Kitchen token', customer: 'Customer token', test: 'Test slip' };
+  const online = t.agent && t.agent.online;
+  const lab = j => ({ pending: online ? 'waiting' : 'waiting for printer agent', printing: 'printing…', done: 'printed', failed: 'FAILED', expired: 'not printed' })[j.status] || j.status;
+  const rows = t.jobs.length ? t.jobs.map(j => `<div class="pj ${esc(j.status)}"><span>${names[j.kind] || j.kind}</span><b>${lab(j)}${j.error && j.status !== 'done' ? ' · ' + esc(j.error) : ''}</b></div>`).join('') : '<div class="pj"><span>Sending to printer…</span></div>';
+  const bad = t.jobs.some(j => ['failed', 'expired'].includes(j.status));
+  const warn = bad ? '<p class="err">Printing failed. The order is saved. Tap Reprint both tokens, or print from the browser.</p>'
+    : (!online && t.jobs.some(j => j.status === 'pending') ? '<p class="err">The print agent is offline. Start it on the printer computer, or print from the browser.</p>' : '');
+  return rows + warn;
+}
+function updatePrintStatus() { const el = $('#printStat'); if (el && viewing) { const o = getOrder(viewing.id); if (o) el.innerHTML = printStatusHTML(o); } }
+function renderPrinterState() {
+  const el = $('#prnState'); if (!el) return;
+  if (settings.printMode !== 'agent') { el.textContent = 'Printing: browser'; el.className = 'prn'; }
+  else { const a = DB.agent || {}; el.textContent = a.online ? 'Printer ready' : 'Printer agent offline'; el.className = 'prn ' + (a.online ? 'ok' : 'bad'); }
+  if (view === 'settings') renderAgentStatus();
+}
+
+/* ---------- header ---------- */
+function renderHeader() {
+  const bd = businessDate(new Date(), settings.dayStart);
+  const nx = computeNext(counters, orders, settings, bd);
+  $('#brandName').textContent = settings.name;
+  $('#bdate').textContent = fmtLongDate(bd);
+  $('#nextTok').textContent = pad(nx.token, 3);
+  $('#lastTok').textContent = nx.token > 1 ? 'Last issued ' + pad(nx.token - 1, 3) : 'None issued yet';
+  document.title = settings.name + ' – POS';
+  renderPrinterState();
+}
+
+/* ---------- POS: menu grid ---------- */
+function thumbStyle(m) {
+  return m.image ? `background-image:url('${m.image}')` : `background:hsl(${hueOf(m.category || m.name)} 32% 36%)`;
+}
+function renderGrid() {
+  const q = $('#q').value.trim().toLowerCase();
+  const cats = ['All', ...new Set(menu.map(m => m.category || 'Other'))];
+  if (!cats.includes(activeCat)) activeCat = 'All';
+  $('#cats').innerHTML = cats.length > 2 ? cats.map(c => `<button class="chip ${c === activeCat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('') : '';
+  const list = menu.filter(m => (activeCat === 'All' || (m.category || 'Other') === activeCat) && (!q || (m.name + ' ' + (m.category || '')).toLowerCase().includes(q)));
+  $('#grid').innerHTML = list.length ? list.map(m => {
+    const n = cart.items[m.id] || 0, off = m.available === false;
+    return `<button class="card ${off ? 'off' : ''}" ${off ? 'disabled' : `data-add="${esc(m.id)}"`} aria-label="${off ? 'Unavailable: ' : 'Add '}${esc(m.name)}, ${esc(money(m.price))}">
+      <div class="thumb" style="${thumbStyle(m)}">${m.image ? '' : esc(m.name.trim().charAt(0).toUpperCase())}</div>
+      <div class="meta"><div class="nm">${esc(m.name)}</div><div class="pr">${off ? 'Unavailable' : esc(money(m.price))}</div></div>
+      ${n ? `<span class="inq">${n}</span>` : ''}${off ? '' : '<span class="add" aria-hidden="true">+</span>'}</button>`;
+  }).join('') : `<p class="empty">${menu.length ? 'No items match your search.' : 'The menu is empty. Add items under Menu.'}</p>`;
+}
+
+/* ---------- POS: cart ---------- */
+function cartLines() {
+  return Object.entries(cart.items).map(([id, qty]) => {
+    const m = menu.find(x => x.id === id);
+    return m ? { m, qty, cents: toCents(m.price) * qty } : null;
+  }).filter(Boolean);
+}
+function renderCart() {
+  const ls = cartLines();
+  const totalCents = ls.reduce((a, l) => a + l.cents, 0);
+  const count = ls.reduce((a, l) => a + l.qty, 0);
+  const t = calcTotals(totalCents, settings), taxOn = Number(settings.taxPercent) > 0;
+  $('#lines').innerHTML = ls.length ? ls.map(l => `<li class="line" data-id="${esc(l.m.id)}">
+      <div><div class="ln-name">${esc(l.m.name)}</div><div class="ln-sub">${esc(money(l.m.price))} each</div></div>
+      <div class="stepper"><button data-dec aria-label="Decrease ${esc(l.m.name)}">−</button><span>${l.qty}</span><button data-inc aria-label="Increase ${esc(l.m.name)}">+</button></div>
+      <div class="ln-total">${esc(money(l.cents / 100))}</div>
+      <button class="x" data-rm aria-label="Remove ${esc(l.m.name)}">×</button></li>`).join('')
+    : '<li class="cart-empty">No items yet. Tap a menu item to start the order.</li>';
+  $('#tSub').textContent = money(totalCents / 100);
+  $('#tTaxRow').hidden = !taxOn;
+  if (taxOn) { $('#tTaxLbl').textContent = (settings.taxInclusive ? 'Includes ' : '') + settings.taxName + ' ' + settings.taxPercent + '%'; $('#tTax').textContent = money(t.tax / 100); }
+  $('#tTot').textContent = money(t.total / 100);
+  const b = $('#confirmBtn');
+  b.disabled = !ls.length || submitting || !online;
+  b.innerHTML = submitting ? 'Confirming…' : `<span>${settings.autoPrint ? 'Confirm order &amp; print tokens' : 'Confirm order'}</span>${ls.length ? `<small>${esc(money(t.total / 100))}</small>` : ''}`;
+  $('#cartClear').disabled = $('#cartClear2').disabled = !ls.length && !cart.customer && !cart.notes;
+  $$('#otype button').forEach(x => x.classList.toggle('on', x.dataset.type === cart.type));
+  $$('#paySeg button').forEach(x => x.classList.toggle('on', x.dataset.pay === (cart.pay || '')));
+  if (document.activeElement !== $('#cCustomer')) $('#cCustomer').value = cart.customer;
+  if (document.activeElement !== $('#cNotes')) $('#cNotes').value = cart.notes;
+  $('#fabText').textContent = count ? `View order · ${count} item${count > 1 ? 's' : ''}` : 'Order is empty';
+  $('#fabTotal').textContent = count ? money(t.total / 100) : '';
+}
+function addToCart(id) {
+  const m = menu.find(x => x.id === id); if (!m || m.available === false) return;
+  const q = cart.items[id] || 0;
+  if (q >= 99) { toast('Maximum 99 of one item.', 'bad'); return; }
+  cart.items[id] = q + 1; saveCart(); renderCart(); renderGrid();
+}
+function changeQty(id, delta) {
+  const q = (cart.items[id] || 0) + delta;
+  if (q <= 0) delete cart.items[id]; else if (q > 99) { toast('Maximum 99 of one item.', 'bad'); return; } else cart.items[id] = q;
+  saveCart(); renderCart(); renderGrid();
+}
+async function clearCart() {
+  const r = await ask({ title: 'Clear this order?', message: 'All items, customer name and notes will be removed.', ok: 'Clear order', cancel: 'Keep order', danger: true });
+  if (r.ok) { resetCart(); renderCart(); renderGrid(); }
+}
+// One click: server saves the order (one bill + one token), queues both slips; browser mode prints both here.
+async function confirmOrder() {
+  if (submitting) return;
+  submitting = true; renderCart();
+  try {
+    const res = await createOrder(cart);
+    if (res.errors) { toast(res.errors[0], 'bad'); return; }
+    const o = res.order;
+    resetCart();
+    if (!DB.orders.find(x => x.id === o.id)) DB.orders.push(o);
+    if (res.agent) DB.agent = res.agent;
+    await sync(); reload(); renderHeader(); renderGrid(); renderCart();
+    document.body.classList.remove('cart-open');
+    if (res.duplicate) toast('This order was already confirmed. Showing the existing order.');
+    openOrder(o.id, { tab: 'kot', fresh: true });
+    if (!res.duplicate) {
+      if (res.batch) trackBatch(o.id, res.batch);
+      else if (res.printMode !== 'agent' && settings.autoPrint) setTimeout(() => printTokens(o.id, 'both'), 100);
+    }
+  } catch (e) {
+    console.error(e); toast(e.status ? e.message : "Can't reach the POS server. The order was not saved; check the connection and tap Confirm again.", 'bad');
+  } finally { submitting = false; renderCart(); }
+}
+
+/* ---------- order dialog (view / print / pay / cancel) ---------- */
+function openOrder(id, opts = {}) {
+  viewing = { id, tab: opts.tab || 'bill', fresh: !!opts.fresh };
+  renderOrderDialog();
+  const d = $('#orderDlg'); if (!d.open) d.showModal();
+}
+function renderOrderDialog() {
+  if (!viewing) return;
+  const o = getOrder(viewing.id); if (!o) return;
+  const d = $('#orderDlg');
+  const kot = viewing.tab === 'kot';
+  const pc = o.prints || { kot: 0, bill: 0 };
+  const st = o.status === 'cancelled' ? ['cancelled', 'Cancelled'] : (o.payment.status === 'Paid' ? ['paid', 'Paid'] : ['unpaid', 'Unpaid']);
+  const agentMode = settings.printMode === 'agent';
+  d.innerHTML = `
+    <div class="dlg-head">
+      <div style="flex:1"><h2><span class="badge tok">Token ${esc(o.token)}</span> ${esc(o.billNo)} <span class="badge ${st[0]}">${st[1]}</span></h2>
+      <p>${esc(fmtDT(o.createdAt))} · ${esc(o.orderType)}${o.customer ? ' · ' + esc(o.customer) : ''}</p></div>
+      <button data-act="close">Close</button>
+    </div>
+    ${viewing.fresh ? `<div class="okbanner">Order confirmed. Token ${esc(o.token)}. ${agentMode ? 'Both tokens are being sent to the printer.' : (settings.autoPrint ? 'Printing both tokens…' : 'Use Print both tokens below.')}</div>` : ''}
+    <div class="dlg-body">
+      <div>
+        <div class="tabs"><button data-tab="bill" class="${kot ? '' : 'on'}">Customer token</button><button data-tab="kot" class="${kot ? 'on' : ''}">Kitchen token</button></div>
+        <div class="paperwrap"><div class="paper w${settings.paper}">${kot ? kotHTML(o, false) : customerHTML(o, false)}</div></div>
+      </div>
+      <div class="side">
+        <section><h3>Print</h3>
+          <div class="btnrow"><button class="btn-bill" data-act="print-both">${(pc.kot || pc.bill) ? 'Reprint both tokens' : 'Print both tokens'}</button></div>
+          <div class="btnrow" style="margin-top:8px"><button class="btn-kot" data-act="print-kot">Kitchen only</button><button data-act="print-customer">Customer only</button></div>
+          ${agentMode ? `<div class="btnrow" style="margin-top:8px"><button data-act="print-browser">Print in browser (manual)</button></div>` : ''}
+          <div id="printStat" class="pstat">${printStatusHTML(o)}</div>
+          <p class="hint">Kitchen printed ${pc.kot}×, customer printed ${pc.bill}×. Reprints keep the same order and token numbers.</p></section>
+        <section><h3>Payment</h3>
+          <p style="margin:0 0 8px">${o.status === 'cancelled' ? 'Order cancelled.' : (o.payment.status === 'Paid' ? `Paid by ${esc(o.payment.method)} on ${esc(fmtDT(o.payment.paidAt))}${o.payment.reference ? '. Ref: ' + esc(o.payment.reference) : ''}.` : 'Not paid yet.')}</p>
+          ${o.status === 'confirmed' && o.payment.status !== 'Paid' ? `<input id="payRef" placeholder="Payment reference (optional)" maxlength="40" style="margin-bottom:8px"><div class="btnrow"><button data-pay="Cash">Paid · Cash</button><button data-pay="Card">Paid · Card</button><button data-pay="UPI">Paid · UPI</button></div>` : ''}
+        </section>
+        <section><h3>Order</h3>
+          ${o.status === 'confirmed' ? `<button class="btn-danger" data-act="cancel">Cancel order</button><p class="hint">A cancelled order keeps its order and token numbers.</p>`
+            : `<p style="margin:0">Cancelled ${esc(fmtDT(o.cancelledAt))}${o.cancelReason ? '. Reason: ' + esc(o.cancelReason) : ''}.</p>`}
+        </section>
+        <section><h3>Activity</h3><ul class="audit">${o.audit.map(a => `<li>${esc(fmtDT(a.at))} · ${esc(a.action)}${a.detail ? ' (' + esc(a.detail) + ')' : ''}</li>`).join('')}</ul></section>
+      </div>
+    </div>`;
+}
+async function cancelOrder(id) {
+  const o = getOrder(id);
+  const r = await ask({
+    title: 'Cancel ' + o.billNo + '?',
+    message: (o.payment.status === 'Paid' ? 'This order is marked paid; handle the refund outside this app. ' : '') + 'It keeps its bill and token numbers and is marked cancelled. This cannot be undone.',
+    ok: 'Cancel order', cancel: 'Keep order', danger: true, prompt: 'Reason (optional)'
+  });
+  if (!r.ok) return;
+  try { await api('POST', '/orders/' + id + '/cancel', { reason: r.value }); toast('Order cancelled.'); } catch (e) { toast(e.status ? e.message : "Can't reach the server.", 'bad'); }
+  await sync(); reload(); if (view === 'orders') await loadHistory(); renderOrderDialog(); renderHeader();
+}
+async function markPaid(id, method) {
+  const ref = ($('#payRef') && $('#payRef').value.trim()) || '';
+  try { await api('POST', '/orders/' + id + '/pay', { method, reference: ref }); toast('Marked as paid.'); } catch (e) { toast(e.status ? e.message : "Can't reach the server.", 'bad'); }
+  await sync(); reload(); if (view === 'orders') await loadHistory(); renderOrderDialog();
+}
+
+/* ---------- order history (queried from the server, so it scales to years of orders) ---------- */
+async function loadHistory() {
+  const p = new URLSearchParams();
+  if (oFilter.q.trim()) p.set('q', oFilter.q.trim()); if (oFilter.date) p.set('date', oFilter.date); if (oFilter.status !== 'all') p.set('status', oFilter.status);
+  try { histOrders = (await api('GET', '/orders?' + p)).orders; } catch (e) { toast("Can't load orders.", 'bad'); }
+  renderOrders();
+}
+function renderOrders() {
+  const list = histOrders;
+  const sales = list.filter(o => o.status === 'confirmed').reduce((a, o) => a + toCents(o.total), 0) / 100;
+  $('#oSum').textContent = `${list.length} order${list.length === 1 ? '' : 's'} shown${list.length >= 300 ? ' (latest 300; narrow by date to see more)' : ''} · sales ${money(sales)} (cancelled orders excluded)`;
+  $('#oTable').innerHTML = list.length ? `<thead><tr><th>Token</th><th>Order</th><th>Date and time</th><th class="hide-sm">Type</th><th class="hide-sm num">Items</th><th class="num">Total</th><th>Payment</th><th></th></tr></thead><tbody>` +
+    list.map(o => {
+      const cancelled = o.status === 'cancelled';
+      const pay = cancelled ? '<span class="badge cancelled">Cancelled</span>' : (o.payment.status === 'Paid' ? `<span class="badge paid">Paid · ${esc(o.payment.method)}</span>` : '<span class="badge unpaid">Unpaid</span>');
+      return `<tr data-oid="${esc(o.id)}"><td class="mono"><strong>${esc(o.token)}</strong></td><td class="mono">${esc(o.billNo)}</td><td>${esc(fmtDT(o.createdAt))}</td><td class="hide-sm">${esc(o.orderType)}</td><td class="hide-sm num">${o.items.reduce((a, i) => a + i.qty, 0)}</td><td class="num">${esc(money(o.total, o.restaurant.currency))}</td><td>${pay}</td>
+      <td><div class="rowacts"><button data-view>View</button><button data-reprint>Reprint both</button></div></td></tr>`;
+    }).join('') + '</tbody>'
+    : '<tbody><tr><td style="padding:24px;color:var(--ink2);white-space:normal">No orders match. Confirmed orders appear here and are kept permanently.</td></tr></tbody>';
+}
+function exportCSV() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Order', 'Token', 'Business date', 'Date time', 'Type', 'Customer', 'Items', 'Subtotal', 'Tax name', 'Tax %', 'Tax amount', 'Tax inclusive', 'Total', 'Payment', 'Method', 'Reference', 'Status'].map(q).join(',')];
+  histOrders.forEach(o => { const t = o.tax || {}; rows.push([o.billNo, o.token, o.businessDate, fmtDT(o.createdAt), o.orderType, o.customer, o.items.map(i => i.qty + ' x ' + i.name).join('; '), o.subtotal.toFixed(2), t.name || '', t.percent || 0, (t.amount || 0).toFixed(2), t.inclusive ? 'yes' : 'no', o.total.toFixed(2), o.payment.status, o.payment.method, o.payment.reference || '', o.status].map(q).join(',')); });
+  download('orders-' + (oFilter.date || 'latest') + '.csv', rows.join('\r\n'), 'text/csv');
+}
+
+/* ---------- daily sales report ---------- */
+let lastReport = null;
+async function loadReport() {
+  const d = $('#rDate').value || businessDate(new Date(), settings.dayStart); $('#rDate').value = d;
+  try { lastReport = await api('GET', '/report?date=' + d); renderReport(lastReport); } catch (e) { toast(e.status ? e.message : "Can't load the report.", 'bad'); }
+}
+function renderReport(r) {
+  const card = (l, v, sub) => `<div class="rcard"><div class="rl">${l}</div><div class="rv">${v}</div>${sub ? `<div class="rs">${sub}</div>` : ''}</div>`;
+  $('#rBody').innerHTML = `<div class="rcards">${card('Orders', r.orders, r.firstBill ? esc(r.firstBill) + ' to ' + esc(r.lastBill) : 'No orders')}${card('Gross sales', esc(money(r.gross)), 'including tax')}${card('Tax', esc(money(r.tax)), esc(settings.taxName))}${card('Net sales', esc(money(r.net)), 'excluding tax')}${card('Cancelled', r.cancelled, esc(money(r.cancelledAmount)))}</div>
+    <h3>Payments</h3><div class="tablewrap" style="margin-bottom:16px"><table><thead><tr><th>Method</th><th class="num">Orders</th><th class="num">Amount</th></tr></thead><tbody>${Object.entries(r.byPayment).map(([k, v]) => `<tr><td>${esc(k === 'Unpaid' ? 'Unpaid (not yet collected)' : k)}</td><td class="num">${v.count}</td><td class="num">${esc(money(v.amount))}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Items sold</h3><div class="tablewrap"><table><thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Amount</th></tr></thead><tbody>${r.items.length ? r.items.map(i => `<tr><td>${esc(i.name)}</td><td class="num">${i.qty}</td><td class="num">${esc(money(i.amount))}</td></tr>`).join('') : '<tr><td colspan="3" style="color:var(--ink2)">No items sold on this date.</td></tr>'}</tbody></table></div>`;
+}
+function exportReportCSV() {
+  if (!lastReport) return; const r = lastReport, q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const rows = [['Daily sales report', r.date], ['Orders', r.orders], ['Gross sales', r.gross.toFixed(2)], ['Tax', r.tax.toFixed(2)], ['Net sales', r.net.toFixed(2)], ['Cancelled orders', r.cancelled], ['Cancelled amount', r.cancelledAmount.toFixed(2)], [], ['Payment', 'Orders', 'Amount'],
+    ...Object.entries(r.byPayment).map(([k, v]) => [k, v.count, v.amount.toFixed(2)]), [], ['Item', 'Quantity', 'Amount'], ...r.items.map(i => [i.name, i.qty, i.amount.toFixed(2)])];
+  download('sales-' + r.date + '.csv', rows.map(x => x.map(q).join(',')).join('\r\n'), 'text/csv');
+}
+
+/* ---------- menu admin ---------- */
+function renderMenuAdmin() {
+  $('#mList').innerHTML = menu.length ? menu.map(m => { const off = m.available === false; return `<div class="mrow ${off ? 'off' : ''}" data-mid="${esc(m.id)}">
+    <div class="thumb" style="${thumbStyle(m)}">${m.image ? '' : esc(m.name.trim().charAt(0).toUpperCase())}</div>
+    <div><div class="nm">${esc(m.name)}${off ? ' <span class="badge cancelled">Unavailable</span>' : ''}</div><div class="ct">${esc(m.category || 'Other')}</div></div>
+    <div style="font-weight:700;font-variant-numeric:tabular-nums">${esc(money(m.price))}</div>
+    <button data-avail>${off ? 'Mark available' : 'Mark unavailable'}</button><button data-edit>Edit</button></div>`; }).join('') : '<p class="empty" style="padding:16px">No items yet. Add your first menu item.</p>';
+}
+async function toggleAvail(id) {
+  const m = menu.find(x => x.id === id); if (!m) return;
+  try { await api('PUT', '/menu/' + id, { ...m, available: m.available === false }); } catch (e) { toast(e.status ? e.message : "Can't reach the server.", 'bad'); return; }
+  await sync(); reload(); renderMenuAdmin(); renderGrid(); renderCart();
+}
+function openItem(id) {
+  editingId = id || null;
+  const m = id ? menu.find(x => x.id === id) : null;
+  editImage = m ? (m.image || '') : '';
+  $('#itemTitle').textContent = m ? 'Edit item' : 'Add item';
+  $('#fName').value = m ? m.name : ''; $('#fPrice').value = m ? m.price : ''; $('#fCat').value = m ? (m.category || '') : ''; $('#fAvail').checked = m ? m.available !== false : true;
+  $('#catList').innerHTML = [...new Set(menu.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
+  $('#fFile').value = ''; $('#fErr').textContent = ''; $('#fDelete').hidden = !m;
+  syncImg(); $('#itemDlg').showModal(); $('#fName').focus();
+}
+function syncImg() { const i = $('#fImg'); i.hidden = !editImage; $('#fImgRm').hidden = !editImage; if (editImage) i.src = editImage; }
+function readImage(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => { const img = new Image(); img.onload = () => {
+      const r = Math.min(1, 240 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.8));
+    }; img.onerror = rej; img.src = fr.result; };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
+}
+async function saveItem() {
+  const name = $('#fName').value.trim(), price = Number($('#fPrice').value), cat = $('#fCat').value.trim() || 'General';
+  if (!name) { $('#fErr').textContent = 'Enter an item name.'; return; }
+  if (!($('#fPrice').value !== '') || !isFinite(price) || toCents(price) <= 0) { $('#fErr').textContent = 'Enter a price greater than zero.'; return; }
+  const body = { name, price, category: cat, image: editImage, available: $('#fAvail').checked };
+  try { if (editingId) await api('PUT', '/menu/' + editingId, body); else await api('POST', '/menu', body); }
+  catch (e) { $('#fErr').textContent = e.status ? e.message : "Can't reach the server. Try again."; return; }
+  $('#itemDlg').close(); await sync(); reload(); renderMenuAdmin(); renderGrid(); renderCart(); toast('Item saved.');
+}
+async function deleteItem() {
+  const m = menu.find(x => x.id === editingId); if (!m) return;
+  const r = await ask({ title: 'Delete "' + m.name + '"?', message: 'It is removed from the menu. Past bills that include it are not changed.', ok: 'Delete item', cancel: 'Keep item', danger: true });
+  if (!r.ok) return;
+  try { await api('DELETE', '/menu/' + editingId); } catch (e) { toast("Can't reach the server.", 'bad'); return; }
+  delete cart.items[editingId]; saveCart();
+  $('#itemDlg').close(); await sync(); reload(); renderMenuAdmin(); renderGrid(); renderCart(); toast('Item deleted.');
+}
+
+/* ---------- settings & backup ---------- */
+function fillSettings() {
+  $('#sName').value = settings.name; $('#sCur').value = settings.currency; $('#sAddr').value = settings.address; $('#sFooter').value = settings.footer;
+  $('#sPaper').value = settings.paper; $('#sDay').value = String(settings.dayStart); $('#sTz').value = settings.timezone;
+  $('#sReset').checked = settings.resetTokens; $('#sAutoPrint').checked = settings.autoPrint; $('#sMode').value = settings.printMode;
+  $('#sTaxName').value = settings.taxName; $('#sTaxPct').value = settings.taxPercent; $('#sTaxInc').value = settings.taxInclusive ? 'inc' : 'exc'; $('#sTaxId').value = settings.taxId;
+  $('#sStats').textContent = `Last order number ${pad(Math.max(counters.bill, 0), 4)} · all orders are stored permanently on the POS server`;
+  renderAgentStatus();
+}
+function renderAgentStatus() {
+  const el = $('#agentBox'); if (!el) return; const a = DB.agent || {};
+  el.innerHTML = a.online ? `<b class="okt">Print agent connected</b><br>${esc(a.printer)} · ${esc(a.paper)} mm · computer ${esc(a.id)}`
+    : `<b class="badt">No print agent connected</b><br>Install and start the print agent on the computer the printer is connected to (see the README, "Automatic printing").`;
+}
+async function saveSettings() {
+  const name = $('#sName').value.trim();
+  if (!name) { toast('Enter a restaurant name.', 'bad'); return; }
+  try {
+    await api('PUT', '/settings', { name, currency: $('#sCur').value.trim() || '₹', address: $('#sAddr').value.trim(), footer: $('#sFooter').value.trim(),
+      paper: $('#sPaper').value, dayStart: Number($('#sDay').value), resetTokens: $('#sReset').checked, timezone: $('#sTz').value.trim(),
+      autoPrint: $('#sAutoPrint').checked, printMode: $('#sMode').value,
+      taxName: $('#sTaxName').value.trim(), taxPercent: Number($('#sTaxPct').value || 0), taxInclusive: $('#sTaxInc').value === 'inc', taxId: $('#sTaxId').value.trim() });
+  } catch (e) { toast(e.status ? e.message : "Can't reach the server.", 'bad'); return; }
+  await sync(); reload(); applyPageStyle(); renderAll(); toast('Settings saved.');
+}
+async function testAgentPrint() {
+  const el = $('#tpStat'); el.textContent = 'Sending test slip…';
+  try {
+    const r = await api('POST', '/print/test');
+    for (let i = 0; i < 25; i++) {
+      await sleep(1000);
+      const s = await api('GET', '/print/status?batch=' + encodeURIComponent(r.batch)); const j = s.jobs[0];
+      if (j && j.status === 'done') { el.textContent = 'Test slip printed.'; return; }
+      if (j && ['failed', 'expired'].includes(j.status)) { el.textContent = 'Failed: ' + (j.error || j.status); return; }
+      if (i === 5 && !s.agent.online) { el.textContent = 'No print agent is connected. Start it on the printer computer.'; return; }
+    }
+    el.textContent = 'No response from the printer yet. Check the print agent window.';
+  } catch (e) { el.textContent = e.status ? e.message : "Can't reach the server."; }
+}
+function testBrowserPrint() {
+  printBrowser({ billNo: 'TEST', token: '000', createdAt: new Date().toISOString(), orderType: 'Dine-in', customer: '', notes: 'Printer test', status: 'confirmed', items: [{ name: 'Test item', qty: 1, unitPrice: 10, lineTotal: 10 }], subtotal: 10, total: 10, tax: null, payment: { status: 'Unpaid' }, restaurant: { name: settings.name, address: settings.address, footer: settings.footer, currency: settings.currency }, prints: { kot: 0, bill: 0 } }, 'both');
+}
+async function exportBackup() {
+  try { const d = await api('GET', '/backup'); download('cafe-pos-backup-' + businessDate(new Date(), 0) + '.json', JSON.stringify(d), 'application/json'); }
+  catch (e) { toast("Can't reach the server.", 'bad'); }
+}
+async function importBackup(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('That file is not a valid backup.', 'bad'); return; }
+  if (!data || data.app !== 'cafe-pos' || !Array.isArray(data.menu) || !Array.isArray(data.orders) || !data.counters) { toast('That file is not a Café POS backup.', 'bad'); return; }
+  const r = await ask({ title: 'Restore this backup?', message: `It contains ${data.orders.length} orders and ${data.menu.length} menu items. All current data on the server will be replaced.`, ok: 'Replace data', cancel: 'Cancel', danger: true });
+  if (!r.ok) return;
+  try { await api('POST', '/backup', data); } catch (e) { toast(e.status ? e.message : "Can't reach the server.", 'bad'); return; }
+  await sync(); reload(); applyPageStyle(); renderAll(); toast('Backup restored.');
+}
+
+/* ---------- routing & rendering ---------- */
+const views = ['pos', 'orders', 'reports', 'menu', 'settings'];
+function setView(v) {
+  if (!views.includes(v)) v = 'pos';
+  view = v;
+  views.forEach(n => { $('#v-' + n).hidden = n !== v; });
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v));
+  document.body.classList.remove('cart-open');
+  if (v === 'orders') loadHistory();
+  if (v === 'reports') loadReport();
+  if (v === 'menu') renderMenuAdmin();
+  if (v === 'settings') fillSettings();
+}
+function renderAll() { renderHeader(); renderGrid(); renderCart(); if (view === 'orders') loadHistory(); if (view === 'menu') renderMenuAdmin(); if (view === 'settings') fillSettings(); if (viewing && $('#orderDlg').open) renderOrderDialog(); }
+
+/* ---------- events ---------- */
+$('#nav').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; if (location.hash.slice(1) === b.dataset.go) setView(b.dataset.go); else location.hash = b.dataset.go; });
+window.addEventListener('hashchange', () => setView(location.hash.slice(1)));
+
+$('#q').addEventListener('input', renderGrid);
+$('#q').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const s = $('#q').value.trim().toLowerCase(); if (!s) return;
+  const hits = menu.filter(m => (m.name + ' ' + (m.category || '')).toLowerCase().includes(s));
+  if (hits.length === 1) { addToCart(hits[0].id); $('#q').value = ''; renderGrid(); }
+});
+$('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { activeCat = b.dataset.cat; renderGrid(); } });
+$('#grid').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) addToCart(b.dataset.add); });
+$('#lines').addEventListener('click', e => {
+  const li = e.target.closest('.line'); if (!li) return; const id = li.dataset.id;
+  if (e.target.closest('[data-inc]')) changeQty(id, 1);
+  else if (e.target.closest('[data-dec]')) changeQty(id, -1);
+  else if (e.target.closest('[data-rm]')) changeQty(id, -999);
+});
+$('#otype').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (b) { cart.type = b.dataset.type; saveCart(); renderCart(); } });
+$('#paySeg').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) { cart.pay = b.dataset.pay; saveCart(); renderCart(); } });
+$('#cCustomer').addEventListener('input', e => { cart.customer = e.target.value; saveCart(); });
+$('#cNotes').addEventListener('input', e => { cart.notes = e.target.value; saveCart(); });
+$('#cartClear').addEventListener('click', clearCart); $('#cartClear2').addEventListener('click', clearCart);
+$('#confirmBtn').addEventListener('click', confirmOrder);
+$('#fab').addEventListener('click', () => document.body.classList.add('cart-open'));
+$('#cartBack').addEventListener('click', () => document.body.classList.remove('cart-open'));
+
+// order history + reports
+let searchTimer;
+$('#oSearch').addEventListener('input', e => { oFilter.q = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(loadHistory, 250); });
+$('#oDate').addEventListener('input', e => { oFilter.date = e.target.value; loadHistory(); });
+$('#oStatus').addEventListener('input', e => { oFilter.status = e.target.value; loadHistory(); });
+$('#oClear').addEventListener('click', () => { oFilter.q = ''; oFilter.date = ''; oFilter.status = 'all'; $('#oSearch').value = ''; $('#oDate').value = ''; $('#oStatus').value = 'all'; loadHistory(); });
+$('#oCsv').addEventListener('click', exportCSV);
+$('#oTable').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-oid]'); if (!tr) return; const id = tr.dataset.oid;
+  if (e.target.closest('[data-reprint]')) printTokens(id, 'both');
+  else openOrder(id, { tab: 'bill' });
+});
+$('#rDate').addEventListener('input', loadReport);
+$('#rCsv').addEventListener('click', exportReportCSV);
+
+// order dialog
+$('#orderDlg').addEventListener('click', e => {
+  if (!viewing) return;
+  const t = e.target.closest('[data-tab]'); if (t) { viewing.tab = t.dataset.tab; renderOrderDialog(); return; }
+  const p = e.target.closest('[data-pay]'); if (p) { markPaid(viewing.id, p.dataset.pay); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act, id = viewing.id;
+  if (act === 'close') $('#orderDlg').close();
+  else if (act === 'print-both') printTokens(id, 'both');
+  else if (act === 'print-kot') printTokens(id, 'kot');
+  else if (act === 'print-customer') printTokens(id, 'customer');
+  else if (act === 'print-browser') printTokens(id, 'both', { browser: true });
+  else if (act === 'cancel') cancelOrder(id);
+});
+$('#orderDlg').addEventListener('close', () => { viewing = null; reload(); renderAll(); });
+
+// menu admin
+$('#addItem').addEventListener('click', () => openItem(null));
+$('#mList').addEventListener('click', e => { const r = e.target.closest('[data-mid]'); if (!r) return; if (e.target.closest('[data-edit]')) openItem(r.dataset.mid); else if (e.target.closest('[data-avail]')) toggleAvail(r.dataset.mid); });
+$('#fSave').addEventListener('click', saveItem);
+$('#fCancel').addEventListener('click', () => $('#itemDlg').close());
+$('#fDelete').addEventListener('click', deleteItem);
+$('#fImgRm').addEventListener('click', () => { editImage = ''; $('#fFile').value = ''; syncImg(); });
+$('#fFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { editImage = await readImage(f); syncImg(); } catch (err) { $('#fErr').textContent = 'That image could not be read. Try a JPG or PNG.'; }
+});
+['fName', 'fPrice', 'fCat'].forEach(id => $('#' + id).addEventListener('keydown', e => { if (e.key === 'Enter') saveItem(); }));
+
+// settings
+$('#sSave').addEventListener('click', saveSettings);
+$('#tpAgent').addEventListener('click', testAgentPrint);
+$('#tpBrowser').addEventListener('click', testBrowserPrint);
+$('#bkExport').addEventListener('click', exportBackup);
+$('#bkImportBtn').addEventListener('click', () => $('#bkImport').click());
+$('#bkImport').addEventListener('change', e => { const f = e.target.files[0]; if (f) importBackup(f); e.target.value = ''; });
+
+/* ---------- init ---------- */
+$('#sDay').innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h % 12 || 12}:00 ${h < 12 ? 'am' : 'pm'}${h === 0 ? ' (midnight)' : ''}</option>`).join('');
+(async () => {
+  loadCart(); await sync(); reload(); applyPageStyle();
+  setView(location.hash.slice(1)); renderAll();
+  setInterval(poll, 4000); setInterval(renderHeader, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+})();
+})();
+</script>
+</body>
+</html>
