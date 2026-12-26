@@ -1,0 +1,15 @@
+{
+  "name": "cafe-pos",
+  "version": "2.0.0",
+  "description": "Restaurant POS billing and KOT, shared across devices",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "agent": "node print-agent/print-agent.js",
+    "agent:setup": "node print-agent/print-agent.js setup"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "UNLICENSED"
+}

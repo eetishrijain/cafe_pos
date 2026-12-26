@@ -1,0 +1,29 @@
+# Fly.io configuration. Change the app name, then: fly launch --no-deploy --copy-config
+app = "CHANGE-ME-cafe-pos"
+primary_region = "bom"            # Mumbai. Use the region closest to the café (fly platform regions)
+
+[env]
+  DATA_DIR = "/data"
+  POS_TZ = "Asia/Kolkata"
+  PORT = "3000"
+
+[[mounts]]
+  source = "pos_data"             # persistent volume: orders, menu and counters live here
+  destination = "/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"      # a POS must always be awake
+  auto_start_machines = true
+  min_machines_running = 1
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
